@@ -1,0 +1,5 @@
+,balanced accuracy,balanced accuracy,F1,F1,AUC,AUC
+,mean,std,mean,std,mean,std
+scheme,,,,,,
+random,0.634,0.018,0.619,0.017,0.677,0.017
+spatial,0.63,0.052,0.614,0.055,0.669,0.054

@@ -1,0 +1,11 @@
+code,indicator,numerator,denominator
+S1,% aged 9+ with at most lower secondary education,P86 + P87 + P88,P83
+S2,% aged 9+ with a tertiary degree,P90,P83
+S3,Employment rate 15-64 (%),P101,P17 + P18 + P19 + P20 + P21 + P22 + P23 + P24 + P25 + P26
+S4,% aged 65+,P27 + P28 + P29,P1
+S5,% aged 0-14,P14 + P15 + P16,P1
+S6,% foreign residents,ST1,P1
+S7,Mean household size,PF3 + 2·PF4 + 3·PF5 + 4·PF6 + 5·PF7 + 6·PF8,PF1
+S8,% one-person households,PF3,PF1
+S9,Cars per household,NA1,PF1
+S10,% dwellings empty or used only by non-residents,A3,A8

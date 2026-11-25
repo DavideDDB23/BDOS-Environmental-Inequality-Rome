@@ -1,0 +1,7 @@
+source,producer,original purpose,coverage,unit,reference date,licence,access
+Census 2023 by section,ISTAT,census from registers and surveys,Italy (Rome used),census section,31/12/2023,CC BY 4.0,direct download
+Territorial bases 2021,ISTAT,geography of the census,Lazio,census section,2021,CC BY 4.0,direct download
+IDISE 2021,ISTAT,composite index of socio-economic hardship,Rome,"zona urbanistica, ADU",2021,CC BY 4.0,direct download
+Urban Atlas 2021,Copernicus/EEA,land use of urban areas,Functional Urban Area of Rome,polygon (MMU 0.25 ha),2021,Copernicus open data,free account
+Street Tree Layer 2021,Copernicus/EEA,trees on artificial surfaces,Functional Urban Area of Rome,polygon (MMU 500 m²),2021,Copernicus open data,free account
+Sentinel-2 L2A,Copernicus/ESA,earth observation,"tiles T33TTG, T33TUG",10 m pixel,summer 2021,Copernicus open data,public archive (AWS)

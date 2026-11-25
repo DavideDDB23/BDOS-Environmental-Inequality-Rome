@@ -1,0 +1,4 @@
+threshold,IDISE above,zones above,priority sections,priority residents,% of residents without proximity,first-level sections,first-level residents
+IDISE > 100 (Rome),100.0,81,3242,750129.0,65.42967693765013,1773,422557.0
+IDISE > 101,101.0,46,2700,629131.0,54.87567882518976,1248,292141.0
+top fifth of the zones,101.608583145285,29,2494,577727.0,50.391987202411585,825,174730.0

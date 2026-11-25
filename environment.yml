@@ -1,0 +1,21 @@
+name: greenrome
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12.15
+  - numpy=2.5.4
+  - pandas=3.0.6
+  - scipy=1.18.1
+  - scikit-learn=1.9.1
+  - geopandas=1.2.0
+  - shapely=2.2.0
+  - pyogrio=0.13.0
+  - rasterio=1.5.2
+  - libpysal=4.15.0
+  - esda=2.10.0
+  - minisom=2.3.6
+  - openpyxl=3.1.5
+  - matplotlib=3.11.2
+  - jupyterlab=4.6.4
+  - ipykernel=7.4.0
+  - ipywidgets=8.1.9

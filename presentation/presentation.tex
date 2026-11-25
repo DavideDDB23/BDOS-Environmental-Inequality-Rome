@@ -1,0 +1,1458 @@
+% Environmental inequality in Rome - exam project, Big Data for Official Statistics
+% 15 main slides (question, data, processing, analysis, machine learning, conclusions),
+% a thank-you slide, a course map for the discussion, and appendix (A1-A28).
+% Davide De Blasio, 2026
+% Compile with XeLaTeX (e.g. `tectonic presentation.tex` or `latexmk -xelatex presentation.tex`)
+
+\documentclass[aspectratio=169,11pt,xcolor=table]{beamer}
+
+\usepackage{fontspec}
+\setsansfont{Helvetica Neue}[BoldFont={Helvetica Neue Bold}, ItalicFont={Helvetica Neue Italic},
+                             BoldItalicFont={Helvetica Neue Bold Italic}]
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,shapes.symbols,arrows.meta}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+\usepackage{appendixnumberbeamer}
+\graphicspath{{../figures/}}
+
+% ---------------------------------------------------------------- colours (same palette as the figures)
+\definecolor{ink}{HTML}{0B0B0B}
+\definecolor{ink2}{HTML}{52514E}
+\definecolor{muted}{HTML}{898781}
+\definecolor{surface}{HTML}{FCFCFB}
+\definecolor{neutral}{HTML}{F0EFEC}
+\definecolor{rule}{HTML}{E1E0D9}
+\definecolor{blue}{HTML}{2A78D6}
+\definecolor{blue1}{HTML}{CDE2FB}
+\definecolor{blue2}{HTML}{86B6EF}
+\definecolor{blue3}{HTML}{3987E5}
+\definecolor{blue4}{HTML}{1C5CAB}
+\definecolor{blue5}{HTML}{104281}
+\definecolor{orange}{HTML}{EB6834}
+\definecolor{orange2}{HTML}{F6B89F}  % light orange of the priority map (second level)
+\definecolor{aqua}{HTML}{1BAF7A}
+
+% ---------------------------------------------------------------- font sizes (a paragraph must end inside the group)
+\newcommand{\fsm}{\fontsize{7.6}{9.3}\selectfont}
+\newcommand{\fss}{\fontsize{6.8}{8.3}\selectfont}
+\newcommand{\fst}{\fontsize{5.8}{7.1}\selectfont}
+\newcommand{\fsb}{\fontsize{8.6}{10.6}\selectfont}  % body text of the main slides
+\newcommand{\fsc}{\fontsize{8}{9.6}\selectfont}     % labels and captions of the main slides
+
+% ---------------------------------------------------------------- beamer theme
+\setbeamercolor{background canvas}{bg=surface}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=blue}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.75cm, text margin right=0.75cm}
+\setbeamertemplate{itemize item}{\raisebox{0.17em}{\color{blue}\rule{0.36em}{0.36em}}}
+\setlength{\leftmargini}{1em}
+\newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
+\AtBeginDocument{\hyphenpenalty=10000 \exhyphenpenalty=10000}
+
+% kicker above the title: KDD phase, notebook and course concepts used in the slide
+\def\kphase{}
+\def\knotebook{}
+\def\kcourse{}
+\newcommand{\arr}{\,\tikz[baseline=-0.55ex]\draw[-{Stealth[length=3.5pt]}, line width=0.7pt] (0,0) -- (0.34,0);\,}
+\newcommand{\karr}{\,\tikz[baseline=-0.5ex]\draw[-{Stealth[length=5.5pt]}, line width=1.3pt] (0,0) -- (0.5,0);\,}
+\def\kstagenum{0}
+\newcommand{\kicker}[3]{\def\kphase{#1}\def\knotebook{#2}\def\kcourse{#3}\def\kstagenum{0}}
+\newcommand{\stage}[1]{\def\kstagenum{#1}}  % main slides: position on the roadmap
+\newcommand{\roadstep}[2]{\ifnum#1=\kstagenum{\color{blue}\bfseries #2}\else{\color{muted}#2}\fi}
+\newcommand{\roadsep}{{\color{muted}\,\arr\,}}
+
+\setbeamertemplate{frametitle}{%
+  \vspace*{0.34cm}%
+  \ifnum\kstagenum>0
+  {\fsc\roadstep{1}{Question}\roadsep\roadstep{2}{Data}\roadsep\roadstep{3}{Processing}\roadsep\roadstep{4}{Analysis}\roadsep\roadstep{5}{Machine learning}\roadsep\roadstep{6}{Conclusions}\par}%
+  \else
+  {\fontsize{6.3}{7.5}\selectfont\addfontfeature{LetterSpace=10}\bfseries\color{blue}\MakeUppercase{\kphase}%
+   \ifx\knotebook\empty\else\hspace{0.7em}{\color{muted}\mdseries\MakeUppercase{\knotebook}}\fi
+   \ifx\kcourse\empty\else\hfill{\addfontfeature{LetterSpace=0}\mdseries\color{muted}Course concepts: {\bfseries\color{blue4}\kcourse}}\fi\par}
+  \fi
+  \vspace{0.08cm}%
+  {\fontsize{16}{19}\selectfont\bfseries\color{ink}\insertframetitle\par}}
+
+\newif\ifappendixpart
+\setbeamertemplate{footline}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[rule] (current page.south west) rectangle ([yshift=1.8pt]current page.south east);
+    \ifappendixpart\else
+      \pgfmathsetmacro{\progress}{\insertframenumber/\inserttotalframenumber}
+      \fill[blue] (current page.south west) rectangle ([yshift=1.8pt]$(current page.south west)!\progress!(current page.south east)$);
+    \fi
+    \node[anchor=base west, font=\fontsize{5.6}{7}\selectfont, text=muted]
+      at ([xshift=0.75cm, yshift=0.27cm]current page.south west)
+      {Davide De Blasio \textperiodcentered\ Environmental inequality in Rome \textperiodcentered\ Big Data for Official Statistics, 2026};
+    \node[anchor=base east, font=\fontsize{5.6}{7}\selectfont\bfseries, text=ink2]
+      at ([xshift=-0.75cm, yshift=0.27cm]current page.south east)
+      {\ifappendixpart Appendix A\insertframenumber\else\insertframenumber\,/\,\inserttotalframenumber\fi};
+  \end{tikzpicture}}
+
+% ---------------------------------------------------------------- building blocks
+\tcbset{base/.style={enhanced, colback=white, colframe=rule, boxrule=0.45pt, arc=1.5mm,
+  left=2mm, right=2mm, top=1.4mm, bottom=1.4mm, fontupper=\fsm, before upper=\RaggedRight}}
+\newtcolorbox{card}[1][]{base, #1}
+\newtcolorbox{accentcard}[1][]{base, borderline north={2pt}{0pt}{blue}, #1}
+\newtcolorbox{callout}[1][]{base, colback=blue1!35, colframe=blue1!35, boxrule=0pt, arc=1mm,
+  left=2.6mm, borderline west={2.2pt}{0pt}{blue}, #1}
+
+\newcommand{\cardtitle}[1]{{\fontsize{7.8}{9}\selectfont\bfseries\color{ink}#1\par}\vspace{0.5mm}}
+\NewDocumentCommand{\kpi}{O{blue} O{} m m}{%  [colour][box options]{number}{sentence}
+  \begin{card}[#2]
+    {\fontsize{16}{18}\selectfont\bfseries\color{#1}#3\par}\vspace{0.4mm}
+    {\fss\color{ink2}#4\par}
+  \end{card}}
+\newcommand{\pill}[2][blue]{\tikz[baseline=(p.base)]\node[fill=#1, text=white, rounded corners=1.2pt,
+  inner xsep=2.3pt, inner ysep=1.5pt, font=\fontsize{5.8}{7}\selectfont\bfseries](p){#2};}
+\newcommand{\source}[1]{{\fst\color{muted}#1}}
+\newcommand{\lead}[1]{{\fsm\color{ink2}#1\par}\vspace{0.16cm}}
+\newcommand{\fignote}[1]{{\fst\color{muted}#1\par}}
+\NewDocumentCommand{\shows}{O{} m}{\begin{card}[#1]\cardtitle{What it shows}{\fss #2\par}\end{card}}  % [box options]{text}
+\newcommand{\maprow}[3]{\textbf{#1} & #2 & #3 \\}  % rows of the course map
+\NewDocumentCommand{\why}{O{} m m}{\begin{callout}[#1]{\fss\textbf{Why it matters}\\[1.5pt] #3\par}\end{callout}}  % [box options]{main slide it supports: source only, not printed}{text}
+
+% ---------------------------------------------------------------- building blocks of the main slides (8 pt or more)
+\newtcolorbox{bcard}[1][]{base, fontupper=\fsb, #1}
+\newtcolorbox{baccentcard}[1][]{base, fontupper=\fsb, borderline north={2pt}{0pt}{blue}, #1}
+\newtcolorbox{bcallout}[1][]{base, fontupper=\fsb, colback=blue1!35, colframe=blue1!35, boxrule=0pt, arc=1mm,
+  left=2.6mm, borderline west={2.2pt}{0pt}{blue}, #1}
+\newcommand{\bcardtitle}[1]{{\fontsize{9.4}{11}\selectfont\bfseries\color{ink}#1\par}\vspace{0.6mm}}
+\NewDocumentCommand{\bkpi}{O{blue} O{} m m}{%  [colour][box options]{number}{sentence}
+  \begin{bcard}[#2]
+    {\fontsize{18}{20}\selectfont\bfseries\color{#1}#3\par}\vspace{0.6mm}
+    {\fsb\color{ink2}#4\par}
+  \end{bcard}}
+\newcommand{\bpill}[2][blue]{\tikz[baseline=(p.base)]\node[fill=#1, text=white, rounded corners=1.2pt,
+  inner xsep=2.6pt, inner ysep=1.7pt, font=\fontsize{7.4}{8.6}\selectfont\bfseries](p){#2};}
+\newcommand{\srcb}[1]{{\fontsize{7.4}{8.6}\selectfont\color{muted}\mbox{#1}}}  % citation, never split across lines
+\newcommand{\fscap}{\fsc\color{muted}}
+
+% =====================================================================================
+\begin{document}
+
+% Main talk (slides 1--15, then a thank-you slide without a number): official limit max 13 minutes. The course map
+% follows the thank-you slide for the discussion; the appendix (A1--A28) holds the details for the questions
+% ---------------------------------------------------------------- 1. title and research question
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  \begin{scope}
+    \clip ([xshift=-6.1cm]current page.north east) rectangle (current page.south east);
+    \node[inner sep=0] at ([xshift=-3.05cm]current page.east)
+      {\includegraphics[height=1.07\paperheight, trim=7.5 75 460 37, clip]{02_ndvi}};
+  \end{scope}
+  \node[anchor=south east, font=\fontsize{6.4}{7.4}\selectfont, text=white, fill=ink, fill opacity=0.6, text opacity=1,
+        inner sep=2.5pt, rounded corners=1pt] at ([xshift=-0.2cm, yshift=0.2cm]current page.south east)
+        {Summer greenness of Rome (NDVI, Sentinel-2, 2021)};
+  \node[anchor=north west, inner sep=0, text width=8.9cm, align=left] at ([xshift=0.8cm, yshift=-0.62cm]current page.north west) {%
+    {\fontsize{7.4}{8.8}\selectfont\addfontfeature{LetterSpace=10}\bfseries\color{blue}BIG DATA FOR OFFICIAL STATISTICS \,\textperiodcentered\, 2026\par}
+    \vspace{0.26cm}
+    {\fontsize{23}{25}\selectfont\bfseries\color{ink}Environmental\\inequality in Rome\par}
+    \vspace{0.16cm}
+    {\fsb\color{ink2}Official statistics, Earth observation and machine learning\par}
+    \vspace{0.1cm}
+    {\fsb\bfseries\color{ink}Davide De Blasio\par}
+    \vspace{0.24cm}
+    \begin{bcallout}[width=8.6cm]
+      Do people in socio-economically disadvantaged areas of Rome have \textbf{less public green close to home}?
+    \end{bcallout}
+    \vspace{0.1cm}
+    {\fsc
+    \renewcommand{\arraystretch}{1.42}%
+    \begin{tabular}{@{}l@{\hspace{0.5em}}l@{}}
+      \bpill{RQ1} & \textbf{Profiles}: which socio-economic profiles emerge?\\
+      \bpill{RQ2} & \textbf{Inequality}: does proximity differ between the profiles?\\
+      \bpill{RQ3} & \textbf{Prediction}: how well do social data alone predict proximity?\\
+      \bpill{RQ4} & \textbf{Priorities}: where do low proximity and disadvantage overlap?\\
+    \end{tabular}\par}
+  };
+\end{tikzpicture}
+\end{frame}
+
+% ---------------------------------------------------------------- 2. initial statement
+\stage{1}
+\begin{frame}{Initial statement}
+\begin{columns}[T,onlytextwidth]
+\column{0.485\textwidth}
+\begin{baccentcard}[equal height group=s2top]
+  \bcardtitle{Ownership}
+  All data are open: \textbf{ISTAT} provides the census and IDISE (a hardship index), and \textbf{Copernicus} provides Urban Atlas and Sentinel-2.
+\end{baccentcard}
+\vspace{0.16cm}
+\begin{baccentcard}[equal height group=s2bottom]
+  \bcardtitle{Objectives}
+  I compare proximity to green across social profiles and show \textbf{where new parks are most needed}, for planning and monitoring.
+\end{baccentcard}
+\column{0.485\textwidth}
+\begin{baccentcard}[equal height group=s2top]
+  \bcardtitle{Uses}
+  I reuse official and satellite data for an \textbf{experimental indicator} that ISTAT does not publish: proximity to green by census section.
+\end{baccentcard}
+\vspace{0.16cm}
+\begin{baccentcard}[equal height group=s2bottom]
+  \bcardtitle{Methods}
+  I follow the KDD process (knowledge discovery in databases), with a Self-Organizing Map (SOM), a Random Forest and scenarios.
+\end{baccentcard}
+\end{columns}
+\vspace{0.24cm}
+\begin{bcallout}
+  \textbf{Big data as a common good:} I use only open data and no personal data, for citizens' \textbf{well-being}.\\[3pt]
+  \textbf{Two kinds of knowledge:} I add updatable local detail and a new view of inequality from space.
+\end{bcallout}
+\end{frame}
+
+% ---------------------------------------------------------------- 3. why it is a social question
+\stage{1}
+\begin{frame}{Why proximity to green is a social question}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\textwidth}
+{\fsb
+\begin{itemize}
+  \setlength{\itemsep}{4pt}
+  \item Green near home supports \textbf{well-being}: activity, mental health, cooler streets and places to meet.
+  \item The benefits of nearby green seem \textbf{larger for poorer groups}.
+  \item Official statistics must be \textbf{sensitive to distribution} across social groups.
+  \item In Rome, access to green is uneven, and its quality matters too.
+\end{itemize}\par}
+\vspace{0.2cm}
+\begin{bcallout}
+  \textbf{Gap:} no official indicator exists by census section. My indicator \textbf{complements} SDG 11.7.1 (open public space) and ISTAT's BES (urban green per inhabitant), which both work at city level.
+\end{bcallout}
+\column{0.48\textwidth}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm, scale=0.9]
+  \fill[blue1!45] (0,0) circle (1.45);
+  \draw[blue, densely dashed, line width=0.8pt] (0,0) circle (1.45);
+  \fill[aqua!85, rounded corners=5pt] (0.28,0.28) -- (1.0,0.14) -- (1.09,0.78) -- (0.67,1.03) -- (0.27,0.87) -- cycle;
+  \draw[-{Latex[length=1.8mm]}, ink2, line width=0.6pt] (0,0) -- (-1.45,0) node[midway, above, font=\fsc, text=ink2] {300~m};
+  \fill[ink] (-0.13,-0.1) rectangle (0.13,0.1);
+  \fill[ink] (-0.19,0.1) -- (0,0.28) -- (0.19,0.1) -- cycle;
+  \node[font=\fsc, text=ink2, align=center] at (0,-0.5) {the census\\section};
+  \node[font=\fsc\bfseries, text=aqua!65!black, anchor=south] at (0,1.5) {public green ≥ 0.5~ha};
+\end{tikzpicture}\par
+\vspace{0.06cm}
+{\fsb\color{ink}\textbf{Main indicator} (WHO-inspired): is there public green of at least 0.5~ha within 300~m, in a straight line? Other thresholds are tested as checks.\par}
+\vspace{0.14cm}
+\begin{bcard}
+  \textbf{Hypothesis:} public green is spread unevenly across social profiles; the direction is open.
+\end{bcard}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 4. data
+\stage{2}
+\begin{frame}{Three open sources, one unit: the census section}
+\begin{columns}[T,onlytextwidth]
+\column{0.315\textwidth}
+\begin{baccentcard}[equal height group=s4]
+  \bcardtitle{ISTAT census 2023}
+  {\fontsize{18}{20}\selectfont\bfseries\color{blue}23,591\par}\vspace{0.6mm}
+  census sections hold 2.75 million residents, with data on education, work, age, households and cars.
+\end{baccentcard}
+\column{0.315\textwidth}
+\begin{baccentcard}[equal height group=s4]
+  \bcardtitle{Urban Atlas 2021}
+  {\fontsize{18}{20}\selectfont\bfseries\color{blue}108,000\par}\vspace{0.6mm}
+  land-use polygons separate \textbf{public} from private green, and a second layer maps street trees.
+\end{baccentcard}
+\column{0.315\textwidth}
+\begin{baccentcard}[equal height group=s4]
+  \bcardtitle{Sentinel-2, summer 2021}
+  {\fontsize{18}{20}\selectfont\bfseries\color{blue}9 scenes\par}\vspace{0.6mm}
+  with 10~m pixels give a vegetation index (NDVI) around every section.
+\end{baccentcard}
+\end{columns}
+\vspace{0.26cm}
+\begin{bcallout}
+  \textbf{Traces and veins:} registers are traces left by organisations, while satellites are sensors that collect traces. The census alone feeds several extracting veins: social condition, lifestyles and mobility.\\[3pt]
+  \textbf{The 5 V's + Big D:} here the key dimensions are variety (tables, vectors, rasters), veracity (quality checks) and detail (the Big D: census-section level).\\[3pt]
+  \textbf{External check:} I compare the results with IDISE (2021), ISTAT's index of socio-economic hardship.
+\end{bcallout}
+\end{frame}
+
+% ---------------------------------------------------------------- 5. processing and cleaning
+\stage{3}
+\begin{frame}{Processing: from raw data to 9,409 sections}
+\centering
+\begin{tikzpicture}[stepbox/.style={rounded corners=2pt, minimum height=1.36cm, text width=2.45cm, align=center, font=\fsb, inner sep=3pt},
+                    arrow/.style={-{Stealth[length=6pt]}, line width=1pt, ink2}]
+  \node[stepbox, fill=neutral] (a) at (0,0) {\textbf{23,591}\\sections of Rome};
+  \node[stepbox, fill=blue1, text width=4.3cm, right=0.45cm of a] (b) {remove fictitious and non-residential sections, and those outside inhabited centres};
+  \node[stepbox, fill=blue1, right=0.45cm of b] (c) {keep sections with at least \textbf{50 residents}};
+  \node[stepbox, fill=blue, text=white, right=0.45cm of c] (d) {\textbf{9,409} sections\\2.59 million residents};
+  \draw[arrow] (a) -- (b); \draw[arrow] (b) -- (c); \draw[arrow] (c) -- (d);
+\end{tikzpicture}\par
+\vspace{0.24cm}
+\RaggedRight
+\begin{columns}[T,onlytextwidth]
+\column{0.485\textwidth}
+\begin{bcard}[equal height group=s5]
+  \bcardtitle{From signs to data}
+  Pixels, polygons and counts become data (NDVI, distances, ratios) in \textbf{one row per section}, and then knowledge.
+\end{bcard}
+\column{0.485\textwidth}
+\begin{bcard}[equal height group=s5]
+  \bcardtitle{Technical challenge}
+  I bring tables, vectors and rasters to one unit, mask clouds in the images and \textbf{log} every excluded section.
+\end{bcard}
+\end{columns}
+\vspace{0.2cm}
+\begin{bcallout}
+  \textbf{KDD process:} notebooks 01\textendash09 follow selection, pre-processing, transformation, data mining and interpretation/evaluation. \textbf{Data mining} (the SOM and the Random Forest) is one part of data analysis, which also cleans and transforms the data.\\[3pt]
+  \textbf{Four opportunities:} the next slides describe, diagnose, predict and prescribe, in this order.
+\end{bcallout}
+\end{frame}
+
+% ---------------------------------------------------------------- 6. data quality
+\stage{3}
+\begin{frame}{Data quality: fit for purpose}
+\relax{\fsb\color{ink2}I assess quality with the four dimensions of the course, which cover the criteria of the European Statistical System (ESS): methodological soundness, integrity, serviceability and accessibility.\par}
+\vspace{0.24cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.315\textwidth}
+\bkpi[blue][equal height group=s6]{94\%}{of Rome's residents are covered, but only 83\% in Municipio~I.}
+\column{0.315\textwidth}
+\bkpi[blue][equal height group=s6]{2.6\%}{of urban green has unknown access: it could be public or private.}
+\column{0.315\textwidth}
+\bkpi[blue][equal height group=s6]{0.6\%}{of public green lies in parks ≥ 0.5~ha with almost no vegetation (NDVI < 0.2).}
+\end{columns}
+\vspace{0.24cm}
+\begin{bcallout}
+  \textbf{Errors of non-observation:} 6\% of residents fall outside the reference population (coverage). \textbf{Errors~of~observation:} public green is a map label, and distance is a straight line from one point per section. I draw no sample, so I add no sampling error; the census keeps ISTAT's own error.\\[3pt]
+  \textbf{MAUP} (modifiable areal unit problem): the correlation between low education and distance to green is 0.27 on sections and 0.30 on urban zones, so the scale changes it little.
+\end{bcallout}
+\end{frame}
+
+% ---------------------------------------------------------------- 7. indicators
+\stage{3}
+\begin{frame}{Hierarchical design: one concept, 16 indicators}
+\centering
+\begin{tikzpicture}[
+  root/.style={fill=ink, text=white, rounded corners=2pt, font=\fontsize{9}{11}\selectfont\bfseries, inner sep=4pt},
+  var/.style={fill=blue, text=white, rounded corners=2pt, font=\fontsize{8.6}{10}\selectfont\bfseries, inner sep=3.5pt, minimum width=6.38cm},
+  box/.style={draw=rule, fill=white, rounded corners=2pt, font=\fsb, align=left, text width=6.1cm, inner sep=4pt, anchor=north, minimum height=2.62cm}]
+  \node[root] (r) at (0,0) {Conceptual model: environmental inequality};
+  \node[var] (e) at (-3.45,-0.85) {Variable: environmental condition};
+  \node[var, fill=blue4] (s) at (3.45,-0.85) {Variable: socio-economic condition};
+  \draw[ink2, line width=0.6pt] (r.south) -- ++(0,-0.16) -| (e.north);
+  \draw[ink2, line width=0.6pt] (r.south) -- ++(0,-0.16) -| (s.north);
+  \node[box] at (-3.45,-1.18) {{\fsc\color{muted}Domain: environment}\\[2pt]
+    \textbf{Dimension 1, access to parks}: \textbf{E1 proximity} (main indicator), E2 distance, E3 green within 500~m, E6 green per resident\\[2pt]
+    \textbf{Dimension 2, greenness}: E4 vegetation (NDVI), E5 street trees};
+  \node[box] at (3.45,-1.18) {{\fsc\color{muted}Domains: population, education, labour, households, housing, transport}\\[2pt]
+    \textbf{Dimensions}: education S1\textendash S2, labour S3, age S4\textendash S5, citizenship S6, households S7\textendash S8, mobility S9, housing S10\\[2pt]
+    \textbf{C1} dwellings per building (context only)};
+\end{tikzpicture}\par
+\vspace{0.14cm}
+\RaggedRight
+\begin{bcallout}
+  \textbf{A system of indicators} handles complexity: its function is to guide new parks, its 16 elements are E1\textendash E6 and S1\textendash S10, and profiles, tests and the Random Forest study their interconnections.\\[3pt]
+  \textbf{Measures:} distance and area are fundamental; ratios, NDVI and E1 are derived; the two variables are defined by their indicators. I add no \textbf{composite index}: IDISE is the official one.
+\end{bcallout}
+\end{frame}
+
+% ---------------------------------------------------------------- 8. analysis: proximity in Rome
+\stage{4}
+\begin{frame}{56\% have public green nearby; 1.15 million do not}
+\begin{columns}[T,onlytextwidth]
+\column{0.47\textwidth}
+\centering
+\includegraphics[height=5.3cm, trim=110 106 24 54, clip]{05_map_E1_slide}\par
+\vspace{0.06cm}
+{\fscap\textcolor{blue}{\textbf{Blue}} sections have a public park of at least 0.5~ha within 300~m; \textcolor{orange}{\textbf{orange}} sections do not.\par}
+\column{0.49\textwidth}
+\bkpi{56\%}{of the residents studied live within 300~m of a public park of at least 0.5~ha.}
+\vspace{0.14cm}
+\bkpi[orange]{1.15 million}{lack proximity (44\%), with 143,500 children.}
+\vspace{0.14cm}
+\begin{bcallout}
+  Proximity ranges from \textbf{27\%} in Municipio XV to \textbf{83\%} in Municipio VIII, and in 13 urban zones (85,700 residents) no section has proximity. Nearby sections are alike (\textbf{Moran's~I~=~0.70}).
+\end{bcallout}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 9. analysis: education gradient and diagnosis
+\stage{4}
+\begin{frame}{Proximity falls as low education rises: 70\% to 46\%}
+\begin{columns}[T,onlytextwidth]
+\column{0.53\textwidth}
+{\fsc\bfseries\color{ink}Share of residents with public green within 300~m\par}
+\vspace{0.1cm}
+\begin{tikzpicture}[x=1.18cm, y=0.118cm]
+  \foreach \v in {40,50,60,70} {
+    \draw[rule, line width=0.5pt] (0.6,\v) -- (5.35,\v);
+    \node[font=\fsc, text=muted, anchor=east] at (0.55,\v) {\v\%};
+  }
+  \foreach \x/\l in {1/Q1,2/Q2,3/Q3,4/Q4,5/Q5} \node[font=\fsc, text=ink2, anchor=north] at (\x,38.6) {\l};
+  \node[font=\fsc, text=ink2, anchor=north] at (3,34.8) {fifths of sections by low education (Q1 = least)};
+  \draw[blue, line width=1.6pt] plot[mark=*, mark size=1.9pt] coordinates {(1,63.8) (2,57.5) (3,55.4) (4,49.0) (5,52.3)};
+  \draw[orange, line width=1.6pt] plot[mark=*, mark size=1.9pt] coordinates {(1,70.4) (2,61.5) (3,55.3) (4,45.5) (5,45.7)};
+  \node[font=\fsc\bfseries, text=orange, anchor=south] at (1,71.2) {Rome: 70\%};
+  \node[font=\fsc\bfseries, text=orange, anchor=north] at (5,44.6) {46\%};
+  \node[font=\fsc\bfseries, text=blue, anchor=west] at (3.05,60.6) {within the same municipio};
+\end{tikzpicture}
+\column{0.44\textwidth}
+{\fsb
+\begin{itemize}
+  \setlength{\itemsep}{4pt}
+  \item \textbf{Geography:} the gap is \textbf{24.7 points} in Rome (70.4\% vs 45.7\%), but \textbf{11.6} within a municipio and 5.6 within an urban zone.
+  \item \textbf{Urban form:} in the most low-educated third, \textbf{74\%} lack proximity in low-rise areas, against \textbf{32\%} in large blocks.
+  \item \textbf{Age:} with the share aged 65+ held fixed, the gap is still \textbf{20 points}.
+\end{itemize}\par}
+\vspace{0.14cm}
+\begin{bcallout}
+  \textbf{Diagnosing} shows associations, not causes. The deficit is in parks, not vegetation: from Q1 to Q5, median public green within 500~m falls from 5.0 to 0.7~ha, but NDVI stays at 0.28\textendash 0.29.
+\end{bcallout}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 10. machine learning: SOM profiles
+\stage{5}
+\begin{frame}{A Self-Organizing Map finds five profiles}
+\begin{columns}[T,onlytextwidth]
+\column{0.37\textwidth}
+\centering
+\includegraphics[width=5.0cm]{06_umatrix_slide}\par
+{\fscap \textbf{U-matrix} of the 22×22 map: darker cells are bigger jumps between neighbours, and black lines are profile borders.\par}
+\column{0.6\textwidth}
+{\fsb A \textbf{Self-Organizing Map} (SOM) is an unsupervised neural network that keeps similar sections close on a 2D grid. It uses 8 equally weighted social indicators (a normative choice) and no green. \textbf{Ward} clustering forms 5 profiles; \textbf{k-means} is a check.\par}
+\vspace{0.1cm}
+{\fsb
+\renewcommand{\arraystretch}{1.04}
+\begin{tabularx}{\linewidth}{@{}l L r@{}}
+\bpill[ink2]{P1} & Older, educated & 42\% \\
+\bpill[orange]{P2} & \textbf{Low education, families} (outer suburbs) & 23\% \\
+\bpill[ink2]{P3} & Central, graduates, singles & 13\% \\
+\bpill[orange]{P4} & \textbf{Many foreign residents} (inner east) & 13\% \\
+\bpill[ink2]{P5} & Young working families & 9\% \\
+\end{tabularx}\par}
+\vspace{0.06cm}
+{\fscap Shares are \% of residents. P2 and P4 are disadvantaged: they have above-average low education and below-average employment.\par}
+\vspace{0.1cm}
+\begin{bcard}
+  The profiles are a \textbf{polythetic, synchronic taxonomy} of sections, not of people. They describe but do not explain, and risk ecological fallacy, reification, staticity and stigma.
+\end{bcard}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 11. machine learning: proximity by profile
+\stage{5}
+\begin{frame}{Disadvantaged profiles have 17 points less proximity}
+\begin{columns}[T,onlytextwidth]
+\column{0.5\textwidth}
+\vspace{0.06cm}
+\begin{tikzpicture}[x=0.054cm, y=0.6cm]
+  \foreach \v in {0,20,40,60} {
+    \draw[rule, line width=0.5pt] (\v,0.45) -- (\v,5.55);
+    \node[font=\fsc, text=muted, anchor=north] at (\v,0.4) {\v\%};
+  }
+  \foreach \y/\lab/\val/\col in {5/{P1 older, educated}/63.8/blue, 4/{P3 central}/59.9/blue, 3/{P5 young families}/55.1/blue,
+                                 2/{P2 low education}/44.7/orange, 1/{P4 foreign residents}/44.9/orange} {
+    \fill[\col] (0,\y-0.3) rectangle (\val,\y+0.3);
+    \node[font=\fsc, text=ink, anchor=east] at (-1.2,\y) {\lab};
+  }
+  \draw[ink2, densely dashed, line width=0.9pt] (55.7,0.45) -- (55.7,5.75) node[above, font=\fsc, text=ink2] {Rome 56\%};
+  \foreach \y/\val/\shown in {5/63.8/64, 4/59.9/60, 3/55.1/55, 2/44.7/45, 1/44.9/45} {
+    \node[font=\fsc\bfseries, text=ink, anchor=west, fill=surface, inner sep=1.2pt] at (\val+1,\y) {\shown\%};
+  }
+\end{tikzpicture}\par
+{\fscap \% of residents with public green ≥ 0.5~ha within 300~m\par}
+\vspace{0.16cm}
+\begin{bcallout}
+  There is \textbf{no sample}, so I read effect sizes, not p-values. All shares are weighted by residents.
+\end{bcallout}
+\column{0.47\textwidth}
+\bkpi[orange]{45\%}{of residents in P2 and P4 have proximity, against 62\% in the other profiles.}
+\vspace{0.1cm}
+{\fsb
+\begin{itemize}
+  \setlength{\itemsep}{4pt}
+  \item \textbf{Among children,} 57\% in P2 and P4 lack proximity, against 39\% in the other profiles.
+  \item The association is small to medium (Cramér's~V~=~0.20), and the corrected \textbf{concentration index} along education is also 0.20 (0 means equality).
+  \item The other green indicators show small to medium effect sizes too: ε² goes from 0.03 (street trees) to 0.10 (NDVI).
+\end{itemize}\par}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 12. machine learning: checks of the gap, external check with IDISE
+\stage{5}
+\begin{frame}{A robust gap, and IDISE agrees with the profiles}
+\begin{columns}[T,onlytextwidth]
+\column{0.53\textwidth}
+{\fsc\bfseries\color{ink}Gap between disadvantaged and other groups, in points\par}
+\vspace{0.06cm}
+\begin{tikzpicture}[x=0.165cm, y=0.345cm]
+  \foreach \v in {0,5,10,15,20} {
+    \draw[rule, line width=0.5pt] (\v,0.5) -- (\v,11.35);
+    \node[font=\fsc, text=muted, anchor=north] at (\v,0.45) {\v};
+  }
+  \node[font=\fsc\bfseries, text=ink2, anchor=east] at (-0.6,11.0) {Groupings};
+  \foreach \y/\lab/\val/\shown in {10.1/{Final SOM map}/17.03/17.0, 9.2/{Majority vote of 5 maps}/16.57/16.6, 8.3/{k-means, k = 5}/13.96/14.0,
+                                   7.4/{Simple rule, no SOM}/13.12/13.1} {
+    \fill[blue] (0,\y-0.33) rectangle (\val,\y+0.33);
+    \node[font=\fsc, text=ink, anchor=east] at (-0.6,\y) {\lab};
+    \node[font=\fsc\bfseries, text=ink, anchor=west] at (\val+0.3,\y) {\shown};
+  }
+  \node[font=\fsc\bfseries, text=ink2, anchor=east] at (-0.6,6.35) {Definitions};
+  \foreach \y/\lab/\val/\shown in {5.4/{Unknown access as public}/16.51/16.5, 4.5/{Parks of at least 1 ha}/16.99/17.0, 3.6/{Within 500 m}/12.50/12.5,
+                                   2.7/{At least 20 residents}/17.04/17.0, 1.8/{At least 100 residents}/16.60/16.6} {
+    \fill[blue2] (0,\y-0.33) rectangle (\val,\y+0.33);
+    \node[font=\fsc, text=ink, anchor=east] at (-0.6,\y) {\lab};
+    \node[font=\fsc\bfseries, text=ink, anchor=west] at (\val+0.3,\y) {\shown};
+  }
+\end{tikzpicture}\par
+\vspace{0.04cm}
+{\fscap The simple rule flags sections with above-average low education and below-average employment. Single SOM seeds range from −1 to 23 points, so precision is low.\par}
+\column{0.44\textwidth}
+\bkpi{ρ = 0.65}{is the Spearman correlation between IDISE and the share in P2 or P4 across 135 zones, which shows consistency but not validation.}
+\vspace{0.14cm}
+\bkpi[orange]{59.5\%}{of residents in the ADU, ISTAT's areas of high hardship, have proximity, against 55.4\% outside. Hardship and lack of green overlap only in part.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 13. machine learning: Random Forest
+\stage{5}
+\begin{frame}{Social data alone predict proximity only modestly}
+\relax{\fsb\color{ink2}\textbf{Supervised learning:} a Random Forest learns which sections have \textbf{no public green ≥ 0.5~ha within 300~m}, using only the 10 social indicators and no coordinates.\par}
+\vspace{0.22cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.5\textwidth}
+\vspace{0.1cm}
+\begin{tikzpicture}[x=5.3cm, y=0.72cm]
+  \foreach \v in {0,0.2,0.4,0.6} {
+    \draw[rule, line width=0.5pt] (\v,0.45) -- (\v,4.55);
+    \node[font=\fsc, text=muted, anchor=north] at (\v,0.4) {\v};
+  }
+  \foreach \y/\lab/\val/\shown/\col in {4/{Random Forest}/0.632/0.63/blue, 3/{Logistic regression}/0.630/0.63/blue2,
+                                       2/{Decision tree}/0.613/0.61/blue2, 1/{Majority class}/0.5/0.50/rule} {
+    \fill[\col] (0,\y-0.3) rectangle (\val,\y+0.3);
+    \node[font=\fsc, text=ink, anchor=east] at (-0.02,\y) {\lab};
+    \node[font=\fsc\bfseries, text=ink, anchor=west] at (\val+0.015,\y) {\shown};
+  }
+  \draw[ink2, densely dashed, line width=0.9pt] (0.5,0.45) -- (0.5,4.75) node[above, font=\fsc, text=ink2] {chance};
+\end{tikzpicture}\par
+{\fscap Balanced accuracy on unseen zones (0.5 = chance)\par}
+\column{0.47\textwidth}
+{\fsb
+\begin{itemize}
+  \setlength{\itemsep}{4pt}
+  \item I test the model on \textbf{urban zones never seen} in training (148 spatial blocks); a random split would give an optimistic 0.65.
+  \item \textbf{Education} is the strongest predictor, and building size alone (C1) scores 0.62: both carry much the same signal.
+\end{itemize}\par}
+\vspace{0.12cm}
+\begin{bcallout}
+  Social data carry some signal, but most variation stays unexplained. Other definitions of the target give 0.61\textendash 0.68, a check of supervision bias. This is a prediction for unseen zones, not a forecast.
+\end{bcallout}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 14. results: where to act
+\stage{6}
+\begin{frame}{Where to act: up to 750,000 priority residents}
+\begin{columns}[T,onlytextwidth]
+\column{0.41\textwidth}
+\centering
+\includegraphics[height=4.9cm, trim=110 106 24 54, clip]{07_priority_map_slide}\par
+\vspace{0.06cm}
+{\fscap\textcolor{orange}{\textbf{Dark orange}} sections meet both social conditions; \textcolor{orange2!80!orange}{\textbf{light orange}} sections meet one.\par}
+\column{0.56\textwidth}
+{\fsb \textbf{Prescribing:} a section is a priority when it has no public green nearby \textbf{and} it is either in a disadvantaged profile or in a zone with IDISE above 100, the Rome average.\par}
+\vspace{0.08cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\linewidth}
+\bkpi[orange][equal height group=s14]{750,000}{is the upper bound of priority residents.}
+\column{0.49\linewidth}
+\bkpi[orange][equal height group=s14]{423,000}{priority residents meet both social conditions.}
+\end{columns}
+\vspace{0.06cm}
+{\fsb 31\% of priority residents live in \textbf{Municipi V and VI} (east).\par}
+\vspace{0.04cm}
+{\fsb
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\linewidth}{@{\hspace{3pt}}L r@{\hspace{3pt}}}
+\toprule
+\textbf{Alternative futures: what if\ldots} & \textbf{Gap} \\
+\midrule
+nothing changes (today) & 17 points \\
+small parks also count & 18 points \\
+unused land becomes parks & \textbf{8 points} \\
+\bottomrule
+\end{tabularx}\par}
+\vspace{0.04cm}
+{\fscap These scenarios are upper bounds, not forecasts.\par}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 15. conclusions
+\stage{6}
+\begin{frame}{Conclusions: yes along education, with limits}
+\begin{bcallout}
+  Proximity falls from \textbf{70\% to 46\%} as low education rises, and half of this gap remains within the municipi. The deficit is in low-rise outer areas and concerns parks, not vegetation. The ADU, ISTAT's areas of high hardship, are an exception: they have \textbf{more} proximity (59.5\% vs 55.4\%).
+\end{bcallout}
+\vspace{0.16cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.2425\textwidth}
+\begin{baccentcard}[equal height group=rq, left=1.6mm, right=1.3mm]
+  \bcardtitle{\bpill{RQ1} Profiles}
+  The SOM finds five profiles, and IDISE agrees with them (ρ~=~0.65).
+\end{baccentcard}
+\column{0.2425\textwidth}
+\begin{baccentcard}[equal height group=rq, left=1.6mm, right=1.3mm]
+  \bcardtitle{\bpill{RQ2} Inequality}
+  P2 and P4 trail by 17 points (45\% vs 62\%; 13\textendash17 across groupings).
+\end{baccentcard}
+\column{0.2425\textwidth}
+\begin{baccentcard}[equal height group=rq, left=1.6mm, right=1.3mm]
+  \bcardtitle{\bpill{RQ3} Prediction}
+  Social data alone predict proximity modestly (balanced accuracy 0.63).
+\end{baccentcard}
+\column{0.2425\textwidth}
+\begin{baccentcard}[equal height group=rq, left=1.6mm, right=1.3mm]
+  \bcardtitle{\bpill{RQ4} Priorities}
+  Up to 750,000 residents are a priority; unused land could halve the gap.
+\end{baccentcard}
+\end{columns}
+\vspace{0.16cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.53\textwidth}
+\begin{bcard}[colback=neutral!45, equal height group=s15bottom]
+  The result is a \textbf{prototype of experimental statistics}: an indicator by census section that ISTAT does not publish and that can be updated.
+\end{bcard}
+\column{0.44\textwidth}
+\begin{bcard}[equal height group=s15bottom]
+  \textbf{Big data challenges:} I met technical, observation and coverage issues, and I respected ownership and privacy.
+\end{bcard}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- thank you (no number: the main slides stay x / 15)
+\begin{frame}[plain, noframenumbering]
+\vfill
+\centering
+{\fontsize{40}{46}\selectfont\bfseries\color{blue}Thank you!\par}
+\vfill
+\end{frame}
+
+% ---------------------------------------------------------------- the course in this project (discussion, no page number)
+\kicker{Discussion}{}{}
+\begin{frame}[plain, noframenumbering]{The course in this project}
+\bcardtitle{Part I: key concepts}
+{\fsc
+\rowcolors{1}{neutral!70}{white}
+\renewcommand{\arraystretch}{1.0}\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{\hspace{3pt}}>{\bfseries}p{3.15cm} L >{\raggedleft\arraybackslash}p{2.2cm}@{\hspace{3pt}}}
+Official statistics & ownership, uses, objectives, methods; data as a common good; sensitive to distribution; experimental statistics & 2, 3, 15\\
+Sources, veins & traces and sensors; extracting veins; the 5 V's + Big D & 4\\
+Information to data & from signs to data; KDD; data analysis vs data mining & 5\\
+Opportunities & describing, diagnosing, predicting, prescribing & 5, 8, 9, 13, 14\\
+Data quality & four dimensions; (non-)observation errors; MAUP; precision & 6, 12\\
+Indicators & hierarchical design; fundamental, derived, defined measures; no composite; concentration index & 7, 11\\
+Complexity & system of indicators, classification, visual displays & 7, 8, 10\\
+Challenges & technical, observation, coverage, ownership, privacy, educational & 2, 5, 6, 15, A28\\
+\end{tabularx}\par}
+\vspace{0.12cm}
+\bcardtitle{Parts II and III: methods and applications}
+{\fsc
+\rowcolors{1}{neutral!70}{white}
+\renewcommand{\arraystretch}{1.0}\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{\hspace{3pt}}>{\bfseries}p{3.15cm} L >{\raggedleft\arraybackslash}p{2.2cm}@{\hspace{3pt}}}
+Unsupervised learning & SOM (a neural network), Ward clustering, k-means as a check & 10\textendash12\\
+Classification & polythetic, synchronic taxonomy; ecological fallacy, reification, staticity, stigma & 10\\
+Supervised learning & decision tree, logistic regression, Random Forest; spatial cross-validation; supervision bias & 13, A21\\
+Forecasts & alternative futures; a prediction is not a forecast & 13, 14\\
+Representation & maps, U-matrix, component planes, dashboard & 8, 10, A12, A15\\
+Land cover & Urban Atlas, Sentinel-2 NDVI; Earth observation + ML & 4, 13, A2, A28\\
+\end{tabularx}\par}
+\end{frame}
+
+\appendix
+\appendixparttrue
+
+% ---------------------------------------------------------------- A1. unit of analysis
+\kicker{Appendix}{Notebook 02}{}
+\begin{frame}{From signs to data: the unit of analysis}
+\lead{Information (pixels, polygons, register counts) is extracted into data (NDVI, distances, ratios), with one row per census section, and the data then become knowledge (profiles, gaps, priorities).}
+\RaggedRight
+\begin{columns}[T,onlytextwidth]
+\column{0.53\textwidth}
+\cardtitle{Which census sections I keep}
+\vspace{0.1cm}
+\begin{tikzpicture}[x=1cm, y=1cm]
+  \foreach \y/\k/\num/\lab/\col in {0/23.591/{23,591}/All sections of Rome/rule,
+                                     -0.42/23.576/{23,576}/Not fictitious/rule,
+                                     -0.84/21.994/{21,994}/In an inhabited centre/rule,
+                                     -1.26/11.837/{11,837}/Residential (as in IDISE)/rule,
+                                     -1.68/9.411/{9,411}/At least 50 residents/rule,
+                                     -2.10/9.409/{9,409}/All S indicators defined/blue} {
+    \node[anchor=east, font=\fss, text=ink] at (2.85,\y-0.14) {\lab};
+    \fill[\col, rounded corners=1pt] (2.95,\y) rectangle ({2.95+\k/23.591*3.5},\y-0.28);
+    \node[anchor=west, font=\fss\bfseries, text=ink2] at ({2.95+\k/23.591*3.5+0.06},\y-0.14) {\num};
+  }
+\end{tikzpicture}\par
+\vspace{0.2cm}
+\begin{callout}
+  My \textbf{reference population} has \textbf{9,409 sections with 2.59 million residents} (97.8\% of the residents of these residential sections). I repeat the analysis with 20 and 100 residents, and I log every exclusion.
+\end{callout}
+
+\column{0.44\textwidth}
+\cardtitle{Putting different sources together}
+\vspace{0.1cm}
+{\fss
+\renewcommand{\arraystretch}{1.75}
+\begin{tabular}{@{}l@{\hspace{0.55em}}p{4.75cm}@{}}
+  \pill{tables} & The census 2023 and IDISE are joined by section or zone code.\\
+  \pill[blue4]{vectors} & Sections, Urban Atlas and street trees share one projection (EPSG:32632); green is kept up to 500~m outside Rome.\\
+  \pill[blue5]{rasters} & Sentinel-2 scenes share one 10~m grid.\\
+\end{tabular}\par}
+\vspace{0.15cm}
+\begin{card}
+  \cardtitle{Technical challenge}
+  I had to bring different geometries and reference systems to one unit, the \textbf{census section}, using a point that is always inside the polygon (the centroid can fall outside).
+\end{card}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A2. NDVI composite
+\kicker{Appendix}{Notebook 02}{}
+\begin{frame}{From satellite images to a vegetation layer}
+\begin{columns}[T,onlytextwidth]
+\column{0.56\textwidth}
+\includegraphics[width=\linewidth]{02_ndvi}
+\column{0.41\textwidth}
+\RaggedRight
+{\fss
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}l@{\hspace{0.5em}}p{4.6cm}@{}}
+  \pill{1} & I use 9 Sentinel-2 scenes from June\textendash August 2021 with less than 10\% clouds (tiles T33TTG and T33TUG).\\
+  \pill{2} & The scene classification (SCL) removes clouds, shadows and missing pixels; water (class 6) stays.\\
+  \pill{3} & For each scene, \mbox{NDVI = (B08 − B04) / (B08 + B04)} uses the near-infrared and red bands.\\
+  \pill{4} & Each pixel takes the median of its clear values: June\textendash July in the west, June\textendash August in the east.\\
+  \pill{5} & \textbf{E4} is the mean NDVI around each section, within 300~m.\\
+\end{tabular}\par}
+\vspace{0.1cm}
+\kpi{99.99\%}{of Rome has a valid NDVI, with a median of 4 clear scenes per pixel.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A3
+\kicker{Appendix}{Notebook 03}{}
+\begin{frame}{Unknown access and NDVI of public green}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\textwidth}
+\centering
+\includegraphics[height=4.2cm]{03_unknown_access}\par
+\fignote{Share of green urban area with unknown access (class 14130) by municipio: it is 2.6\% in Rome and reaches 12.1\% in Municipio VI.}
+\column{0.49\textwidth}
+\centering
+\includegraphics[width=0.95\linewidth, trim=0 0 0 25, clip]{03_public_green_ndvi}\par
+\fignote{Mean summer NDVI of the public green polygons: the median is 0.50, and only 19 polygons of at least 0.5~ha are below 0.2 (0.6\% of the area).}
+\end{columns}
+\vspace{0.15cm}
+\why{slide 6}{E1 relies on the Urban Atlas label ``public green''. Little green has unknown access and almost all public green has vegetation, so the label is plausible. This is a plausibility check, not a validation, because NDVI cannot see public access.}
+\end{frame}
+
+% ---------------------------------------------------------------- A4
+\kicker{Appendix}{Notebook 04}{}
+\begin{frame}{Correlation between the socio-economic indicators}
+\begin{columns}[T,onlytextwidth]
+\column{0.5\textwidth}
+\centering
+\includegraphics[width=\linewidth, height=5.8cm, keepaspectratio]{04_s_correlation}
+\column{0.46\textwidth}
+\RaggedRight
+\vspace{0.4cm}
+\shows{The heatmap shows the Spearman correlations between the ten S indicators, for the 9,409 sections.}
+\vspace{0.12cm}
+\why{slide 7}{S2 almost duplicates S1 and S7 almost duplicates S8 (|ρ| ≥ 0.8): they are left out of the SOM, which would otherwise count education and household structure twice (S8 and S9 stay just below, at −0.79). The Random Forest keeps all ten and permutes the correlated ones together.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A5
+\kicker{Appendix}{Notebook 04}{}
+\begin{frame}{Correlation between the environmental indicators}
+\begin{columns}[T,onlytextwidth]
+\column{0.5\textwidth}
+\centering
+\includegraphics[width=\linewidth, height=5.8cm, keepaspectratio]{04_e_correlation}
+\column{0.46\textwidth}
+\RaggedRight
+\vspace{0.4cm}
+\shows{The heatmap shows the Spearman correlations between the six E indicators in the reference population.}
+\vspace{0.12cm}
+\why{slide 7}{The dimensions of a variable have to be checked on the data. E1, E2, E3 and E6 move together (|ρ| = 0.65\textendash0.87) and measure access to public parks. E4 and E5 form a second dimension, greenness (ρ = 0.43), which is almost unrelated to the first. E1 alone is therefore not enough, so the profiles are also compared on E2\textendash E6.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A6
+\kicker{Appendix}{Notebook 05}{}
+\begin{frame}{Distributions of the indicators}
+\begin{columns}[T,onlytextwidth]
+\column{0.58\textwidth}
+\centering
+\includegraphics[width=\linewidth]{05_distributions}
+\column{0.38\textwidth}
+\RaggedRight
+\vspace{0.4cm}
+\shows{The histograms show E2\textendash E6 and S1\textendash S10 for the 9,409 sections, clipped at the 99.5th percentile for display.}
+\vspace{0.12cm}
+\why{slides 7 and 11}{E2, E3, E5, E6 and S10 are strongly skewed, so I use medians, Spearman's ρ and Kruskal\textendash Wallis tests instead of means and parametric tests.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A7
+\kicker{Appendix}{Notebook 05}{}
+\begin{frame}{Maps of the environmental indicators E2\textendash E6}
+\begin{columns}[T,onlytextwidth]
+\column{0.67\textwidth}
+\centering
+\includegraphics[width=\linewidth]{05_maps_E2_E6}
+\column{0.30\textwidth}
+\RaggedRight
+\vspace{0.4cm}
+\shows{The maps show the other five environmental indicators by section, in quantile classes. Darker means farther from green in E2 and more green in E3\textendash E6.}
+\vspace{0.12cm}
+\why{slide 8}{Long distances are in the outer east, north and west, while NDVI and street-tree cover are lowest in the dense centre and inner east. The indicators measure different things, so all of them are used to compare the profiles.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A8
+\kicker{Appendix}{Notebook 05}{}
+\begin{frame}{Maps of the socio-economic indicators S1\textendash S10}
+\begin{columns}[T,onlytextwidth]
+\column{0.67\textwidth}
+\centering
+\only<1>{\includegraphics[width=\linewidth]{05_maps_S_1}}%
+\only<2>{\includegraphics[width=\linewidth]{05_maps_S_2}}
+\column{0.30\textwidth}
+\RaggedRight
+\vspace{0.4cm}
+\shows{The maps show the ten socio-economic indicators by section, in quantile classes (darker means a higher value), on two pages: S1\textendash S5, then S6\textendash S10.}
+\vspace{0.12cm}
+\why{slide 10}{These maps (except S2 and S7) are the input of the SOM. The gradient goes mainly from the centre (graduates, singles) to the periphery (low education, cars): the five profiles summarise the ten maps in one.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A9
+\kicker{Appendix}{Notebook 05}{}
+\begin{frame}{Spatial autocorrelation}
+\begin{columns}[T,onlytextwidth]
+\column{0.44\textwidth}
+\centering
+\includegraphics[height=5.25cm, trim=0 0 0 45, clip]{05_lisa_E2}\par
+\fignote{Local clusters of the distance to green (LISA, 5\% false discovery rate): orange sections are far from green and surrounded by sections also far, and blue ones are close to green.}
+\column{0.53\textwidth}
+\RaggedRight
+\cardtitle{Global Moran's I (8 nearest neighbours, 999 permutations)}
+{\fss
+\rowcolors{2}{neutral!70}{white}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\linewidth}{@{\hspace{3pt}}L r r@{\hspace{3pt}}}
+\toprule
+\textbf{Indicator} & \textbf{Moran's I} & \textbf{p-value} \\
+\midrule
+E1 proximity & 0.70 & 0.001 \\
+E2 distance to green & 0.96 & 0.001 \\
+E3 green within 500~m & 0.82 & 0.001 \\
+E4 NDVI within 300~m & 0.81 & 0.001 \\
+E5 street-tree cover & 0.37 & 0.001 \\
+E6 green per resident & 0.40 & 0.001 \\
+\bottomrule
+\end{tabularx}\par}
+\vspace{0.15cm}
+\why{slides 11 and 13}{Nearby sections have very similar proximity, so they are not independent observations. This is why I read effect sizes instead of p-values and validate the Random Forest on spatial blocks.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A10
+\kicker{Appendix}{Notebook 06}{}
+\begin{frame}{SOM: size of the grid and number of profiles}
+\begin{columns}[T,onlytextwidth]
+\column{0.6\textwidth}
+\centering
+\includegraphics[width=\linewidth]{06_grid_choice}\par
+\vspace{0.2cm}
+\includegraphics[width=\linewidth]{06_number_of_profiles}
+\column{0.36\textwidth}
+\RaggedRight
+\shows{The top row shows the quantization error (QE) and topographic error (TE) for six grid sizes; the bottom row shows silhouette, Davies\textendash Bouldin and the Ward dendrogram for 3\textendash8 profiles.}
+\vspace{0.12cm}
+\why{slide 10}{QE falls with more neurons while TE stays low, so I follow the 5√N rule: a 22×22 grid (seed~0: QE = 1.32, TE = 0.03). k = 5 has the best silhouette (0.12, with 36\% of the variance between profiles) and a lower Davies\textendash Bouldin than k = 3\textendash 4. Agreement between seeds grows with k, so it does not decide k.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A11
+\kicker{Appendix}{Notebook 06}{}
+\begin{frame}{U-matrix and hit map}
+\centering
+\includegraphics[height=3.95cm]{06_umatrix}\par
+\vspace{0.15cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.42\textwidth}
+\shows[equal height group=a11]{The left map shows the distance between neighbouring neurons, with the borders of the five profiles; the right map shows the number of sections per neuron.}
+\column{0.55\textwidth}
+\why[equal height group=a11]{slide 10}{The light core is the homogeneous P1; the dark areas are big jumps at the edges, where the more extreme profiles are. Every neuron represents some sections (about 19 on average), so no part of the map is empty.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A12. component planes
+\kicker{Appendix}{Notebook 06}{}
+\begin{frame}{Reading the map: component planes}
+\begin{columns}[T,onlytextwidth]
+\column{0.62\textwidth}
+\only<1>{\includegraphics[width=\linewidth]{06_component_planes_1}}%
+\only<2>{\includegraphics[width=\linewidth]{06_component_planes_2}}
+\fignote{The planes are on two pages: five S indicators first, then the other three with the projection of E1 and E2.}
+\column{0.35\textwidth}
+\RaggedRight
+\begin{card}
+  \cardtitle{How to read it}
+  {\fss Each plane shows one indicator on the 22×22 map, on one colour scale: \textcolor{orange!80!red}{\textbf{red}} is above the city mean, \textcolor{blue}{\textbf{blue}} below.\par}
+\end{card}
+\vspace{0.04cm}
+\begin{card}
+  \cardtitle{What I see}
+  {\fss The left side has more low education, more cars and fewer people living alone (P2); the bottom left has more foreign residents (P4).\par}
+\end{card}
+\vspace{0.04cm}
+\begin{callout}
+  {\fss E1 and E2 were \textbf{not used} to train the map (darker means more proximity in E1 and a longer distance in E2). Yet proximity is lowest in P2, upper left, and below average in P4, bottom left.\par}
+\end{callout}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A13
+\kicker{Appendix}{Notebook 06}{}
+\begin{frame}{All five profiles on the map of Rome}
+\begin{columns}[T,onlytextwidth]
+\column{0.63\textwidth}
+\centering
+\includegraphics[width=\linewidth, trim=0 0 0 26, clip]{06_profiles_map}
+\column{0.33\textwidth}
+\RaggedRight
+\vspace{0.4cm}
+\shows{Each map shows the sections of one profile in blue; the last map shows the two disadvantaged profiles together, P2 in orange and P4 in green.}
+\vspace{0.12cm}
+\why{slide 10}{The geography of RQ1: P1 is spread over the whole city, P2 is in the outer suburbs and Ostia, P3 in the historic centre and inner districts, P4 mainly in the east, P5 in scattered outer districts.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A14
+\kicker{Appendix}{Notebook 07}{}
+\begin{frame}{Environmental indicators by profile}
+\centering
+\includegraphics[width=\textwidth, trim=0 0 0 30.6, clip]{07_environment_by_profile}\par
+\vspace{0.2cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.42\textwidth}
+\shows[equal height group=a14]{The box plots show distance to public green (E2), green within 500~m (E3), NDVI (E4), street-tree cover (E5) and green per resident (E6) for each profile, without outliers.}
+\column{0.55\textwidth}
+\why[equal height group=a14]{slide 11}{This completes the test on E1: P2 has the longest distances and the least green within 500~m and per resident, while P3 and P4 have the lowest NDVI and street-tree cover. The effect sizes (ε²) are 0.06, 0.08, 0.10, 0.03 and 0.06, against standard thresholds of 0.01, 0.08 and 0.26.}
+\end{columns}
+\vspace{0.1cm}
+\begin{callout}
+  {\fss \textbf{NDVI dates check:} the west tile has no clear August scene. With only the three dates of both tiles, every profile median falls by 0.003\textendash0.013; P3 and P4 stay the lowest and ε² stays 0.10.\par}
+\end{callout}
+\end{frame}
+
+% ---------------------------------------------------------------- A15. dashboard
+\kicker{Appendix}{Notebook 07}{}
+\begin{frame}{The system of indicators by profile}
+\centering
+\includegraphics[width=\textwidth]{07_dashboard}\par
+\vspace{0.2cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.42\textwidth}
+\shows[equal height group=a15]{Each cell is the mean z-score of a profile (0 is the mean of Rome's sections). Red is above the mean and blue below, which is not better or worse.}
+\column{0.55\textwidth}
+\why[equal height group=a15]{slides 10 and 11}{The dashboard shows the whole system of indicators in one display; S2 and S7 (†) did not build the profiles. P2 trails on park access (E1, E3, E6) but not on NDVI, and P3 and P4 have the lowest NDVI. For skewed indicators, read the medians too.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A16. sensitivity
+\kicker{Appendix}{Notebook 07}{}
+\begin{frame}{Does the result hold with other definitions?}
+\begin{columns}[T,onlytextwidth]
+\column{0.5\textwidth}
+\includegraphics[width=\linewidth]{07_sensitivity}\par
+\fignote{Share of residents with proximity by profile, under the main definition (blue dots) and the five variants (other markers).}
+\vspace{0.12cm}
+\begin{callout}
+  P1 always leads; at 300~m P2 and P4 are always last. The gap stays at 16.5\textendash17.0 points and shrinks only at 500~m: P4 catches up, with parks at 300\textendash500~m. The direction is \textbf{robust}; the size depends on the distance.
+\end{callout}
+\column{0.47\textwidth}
+{\fss
+\rowcolors{2}{neutral!70}{white}
+\renewcommand{\arraystretch}{1.38}
+\begin{tabularx}{\linewidth}{@{\hspace{3pt}}L r r r r@{\hspace{3pt}}}
+\toprule
+\textbf{Variant} & \textbf{P2 / P4} & \textbf{Gap} & \textbf{V} & \textbf{Corr.\ CI} \\
+\midrule
+Main: 300~m, 0.5~ha, ≥ 50 residents & 45 / 45\% & 17.0 & 0.20 & 0.204 \\
+Unknown access as public & 46 / 46\% & 16.5 & 0.20 & 0.205 \\
+500~m & 66 / 75\% & \textbf{12.5} & 0.24 & 0.162 \\
+Minimum 1~ha & 38 / 34\% & 17.0 & 0.19 & 0.202 \\
+At least 20 residents & 44 / 45\% & 17.0 & 0.20 & 0.204 \\
+At least 100 residents & 46 / 45\% & 16.6 & 0.19 & 0.194 \\
+\bottomrule
+\end{tabularx}\par}
+\fignote{The gap is the share with proximity in the other profiles minus P2/P4, in points; V is Cramér's V; Corr.\ CI is the concentration index along education, corrected for a yes/no outcome.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A17. concentration index
+\kicker{Appendix}{Notebook 07}{}
+\begin{frame}{Concentration index by municipio}
+\begin{columns}[T,onlytextwidth]
+\column{0.61\textwidth}
+\RaggedRight
+\cardtitle{Proximity and its concentration along education}
+{\fss
+\rowcolors{2}{neutral!70}{white}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{0.485\linewidth}{@{\hspace{2pt}}L@{\hspace{4pt}}r@{\hspace{6pt}}r@{\hspace{6pt}}r@{\hspace{2pt}}}
+\toprule
+\textbf{Mun.} & \textbf{Prox.} & \textbf{CI} & \textbf{Corr.} \\
+\midrule
+XIII & 59\% & 0.227 & 0.375 \\
+XII & 38\% & 0.148 & 0.365 \\
+IX & 74\% & 0.222 & 0.227 \\
+X & 57\% & 0.127 & 0.220 \\
+XIV & 43\% & 0.082 & 0.188 \\
+VIII & 83\% & 0.261 & 0.182 \\
+XI & 38\% & 0.052 & 0.129 \\
+III & 70\% & 0.071 & 0.086 \\
+\bottomrule
+\end{tabularx}\hfill
+\begin{tabularx}{0.485\linewidth}{@{\hspace{2pt}}L@{\hspace{4pt}}r@{\hspace{6pt}}r@{\hspace{6pt}}r@{\hspace{2pt}}}
+\toprule
+\textbf{Mun.} & \textbf{Prox.} & \textbf{CI} & \textbf{Corr.} \\
+\midrule
+VI & 33\% & 0.020 & 0.054 \\
+VII & 51\% & 0.016 & 0.031 \\
+IV & 73\% & 0.001 & 0.001 \\
+XV & 27\% & −0.001 & −0.002 \\
+II & 77\% & −0.025 & −0.023 \\
+V & 62\% & −0.026 & −0.040 \\
+I & 59\% & −0.044 & −0.072 \\
+\textbf{Rome} & \textbf{56\%} & \textbf{0.115} & \textbf{0.204} \\
+\bottomrule
+\end{tabularx}\par}
+\vspace{0.06cm}
+\fignote{Prox.\ is the \% of residents with public green ≥ 0.5~ha within 300~m; CI is the standard concentration index; Corr.\ is the corrected index, between −1 and 1.}
+\column{0.36\textwidth}
+\RaggedRight
+\shows{Residents are ranked from the least to the most low-educated section, and the index is positive if the lack of proximity falls on the less educated. For a yes/no outcome, the standard index is capped by the share \emph{with} proximity, so municipi are compared on the corrected index.}
+\vspace{0.12cm}
+\why{slides 9 and 11}{Corrected, inequality is highest in XIII and XII, and about zero in the centre (I, II, V) and in XV and VI, where most residents lack proximity. VIII leads only on the standard index, because few of its residents lack proximity: level and inequality are two different things.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A18. IDISE
+\kicker{Appendix}{Notebook 07}{}
+\begin{frame}{Comparison with the official index IDISE}
+\begin{columns}[T,onlytextwidth]
+\column{0.64\textwidth}
+\includegraphics[width=\linewidth]{07_idise}\par
+\fignote{Each point is one of 135 urban zones with an IDISE value and at least 5 sections, sized by residents. IDISE is never used as a section's own value: RQ4 uses only the zone a section lies in.}
+\vspace{0.1cm}
+\begin{card}
+  \cardtitle{Which profiles live in the zones of highest hardship}
+  {\fss In the 20 zones with the highest IDISE, a median \textbf{73\%} of residents live in P2 or P4 (28\% across all 135 zones), as in Tufello and Torre Angela. The historic centre (Centro Storico, Trastevere) ranks high in IDISE despite few P2/P4 residents.\par}
+\end{card}
+\column{0.33\textwidth}
+\kpi{ρ = 0.65}{is the Spearman correlation of IDISE with the share in P2/P4 (0.72 without the SOM): consistency, not validation.}
+\vspace{0.06cm}
+\kpi[orange]{ρ = −0.25}{is the correlation of IDISE with proximity: a weak negative association.}
+\vspace{0.06cm}
+\kpi[orange]{59.5\%}{of residents in the ADU (ISTAT's areas of high hardship) have proximity, against 55.4\% outside.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A19. priority zones
+\kicker{Appendix}{Notebook 07}{}
+\begin{frame}{Priority zones in detail}
+\begin{columns}[T,onlytextwidth]
+\column{0.38\textwidth}
+\centering
+\includegraphics[width=\linewidth, trim=0 0 0 45, clip]{07_priority_map}
+\column{0.59\textwidth}
+\RaggedRight
+\begin{callout}
+  A section is a \textbf{priority} when it has no public green ≥ 0.5~ha within 300~m \textbf{and} it is either in a disadvantaged profile or in a zone with IDISE above 100; the \textbf{first level} meets both social conditions.
+\end{callout}
+\vspace{0.05cm}
+\kpi[orange]{750,000 residents}{live in 3,242 priority sections (65\% of residents without proximity), and \textbf{423,000} are in the first level.}
+\vspace{0.04cm}
+{\fss
+\rowcolors{2}{neutral!70}{white}
+\renewcommand{\arraystretch}{0.9}
+\begin{tabularx}{\linewidth}{@{\hspace{3pt}}L l r@{\hspace{3pt}}}
+\toprule
+\textbf{Zona urbanistica} & \textbf{Municipio} & \textbf{Residents} \\
+\midrule
+Torre Angela & VI & 51,634 \\
+Borghesiana & VI & 36,531 \\
+Centocelle & V & 32,215 \\
+Primavalle & XIV & 27,485 \\
+Torpignattara & V & 26,770 \\
+\bottomrule
+\end{tabularx}\par}
+\vspace{0.04cm}
+\fignote{Stricter IDISE thresholds give 629,000 (above 101) or 578,000 (top fifth). Of the priority residents, 44\% are 300\textendash500~m from a qualifying park and 20\% over 1~km away.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A20. alternative futures
+\kicker{Appendix}{Notebook 07}{}
+\begin{frame}{Alternative futures: what would close the gap?}
+\lead{\textbf{Alternative paths under explicit assumptions}: each scenario recomputes E1 after changing the status of existing Urban Atlas polygons, with people as in 2023. These are what-if upper bounds, not forecasts or plans.}
+\begin{columns}[T,onlytextwidth]
+\column{0.6\textwidth}
+\RaggedRight
+{\fss
+\rowcolors{2}{neutral!70}{white}
+\renewcommand{\arraystretch}{1.38}
+\begin{tabularx}{\linewidth}{@{\hspace{3pt}}L r r r@{\hspace{3pt}}}
+\toprule
+\textbf{Scenario} & \textbf{Rome} & \textbf{P2/P4 \textbar\ others} & \textbf{Gap} \\
+\midrule
+Today & 56\% & 45 \textbar\ 62\% & \textbf{17.0} \\
+Small public parks (< 0.5~ha) counted & 59\% & 48 \textbar\ 66\% & 18.4 \\
+Private and unknown-access green opened & 57\% & 46 \textbar\ 63\% & 16.5 \\
+Land without current use made into parks & 68\% & 63 \textbar\ 71\% & \textbf{8.0} \\
+Forests and grassland counted (check) & 61\% & 52 \textbar\ 66\% & 14.3 \\
+\bottomrule
+\end{tabularx}\par}
+\fignote{Values are \% of residents with public green ≥ 0.5~ha within 300~m; the gap is the other profiles minus the disadvantaged ones, in points.}
+\vspace{0.1cm}
+\begin{callout}
+  {\fss Not every change helps: small parks raise overall proximity but \textbf{widen the gap}, because they sit where proximity is already good. Unused land lies where the deficit is and would reach 32\% of priority residents.\par}
+\end{callout}
+\column{0.37\textwidth}
+\centering
+\includegraphics[width=0.76\linewidth, trim=540 0 0 0, clip]{07_scenarios}\par
+\fignote{Parcels (≥ 0.5~ha) are added one by one: each new one reaches the most new priority residents per hectare.}
+\vspace{0.06cm}
+\kpi{50 parcels, 41~ha}{would reach 124,000 priority residents (16.5\%) with 1.2\% more green, about 3.3~m\textsuperscript{2} each.}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A21. random forest
+\kicker{Appendix}{Notebook 08}{}
+\begin{frame}{Random Forest: full results}
+\begin{columns}[T,onlytextwidth]
+\column{0.56\textwidth}
+\RaggedRight
+\cardtitle{Nested cross-validation (CV, 5 outer folds)}
+{\fss
+\rowcolors{2}{neutral!70}{white}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\linewidth}{@{\hspace{3pt}}L l r r r@{\hspace{3pt}}}
+\toprule
+\textbf{Model} & \textbf{Folds} & \textbf{Bal.\ acc.\ ± SD} & \textbf{F1} & \textbf{AUC} \\
+\midrule
+Majority class & spatial & 0.50 ± 0.00 & 0.00 & 0.50 \\
+Logistic (L2) & spatial & 0.63 ± 0.05 & 0.61 & 0.67 \\
+Decision tree & spatial & 0.61 ± 0.03 & 0.58 & 0.66 \\
+Random Forest & spatial & \textbf{0.63 ± 0.04} & \textbf{0.60} & \textbf{0.68} \\
+Majority class & random & 0.50 ± 0.00 & 0.00 & 0.50 \\
+Logistic (L2) & random & 0.63 ± 0.02 & 0.62 & 0.68 \\
+Decision tree & random & 0.63 ± 0.01 & 0.60 & 0.68 \\
+Random Forest & random & 0.65 ± 0.01 & 0.62 & 0.71 \\
+\bottomrule
+\end{tabularx}\par}
+\fignote{Values are means over the outer folds ± SD between folds. Balanced accuracy is the mean recall of the two classes; AUC is the chance that a section without proximity outscores one with it.}
+\vspace{0.1cm}
+{\fss\color{ink2}\textbf{Fit check}: the forest scores 0.78 on its training data, 0.65 out of bag and 0.63 on unseen zones, so only validation scores count. It beats the single tree by 0.02 on average, in every fold.\par}
+\vspace{0.06cm}
+{\fss\color{ink2}An optional Random Forest regression on \textbf{E3} (hectares of green within 500~m) reaches only R² = 0.08 (MAE = 3.8~ha) on spatial folds, and R² = 0.16 (MAE = 3.6~ha) on random folds.\par}
+
+\column{0.41\textwidth}
+\RaggedRight
+\cardtitle{Confusion matrix (spatial folds)}
+{\fss
+\renewcommand{\arraystretch}{1.45}
+\begin{tabularx}{\linewidth}{@{}L r r@{}}
+\toprule
+\textbf{Proximity} & \textbf{pred.\ yes} & \textbf{pred.\ no} \\
+\midrule
+\textbf{observed yes} & 3,365 & 1,527 \\
+\textbf{observed no} & 1,920 & 2,597 \\
+\bottomrule
+\end{tabularx}\par}
+\vspace{0.04cm}
+\fignote{For the positive class (no proximity), precision is 63\% and recall 57\%; 69\% of the sections with proximity are recognised, and accuracy is 63\%. These are classification metrics, not the accuracy and precision of data quality.}
+\vspace{0.12cm}
+\why{slide 13}{All models beat the majority class, and the logistic regression matches the forest on unseen zones. Random folds are optimistic, so I report both random and spatial folds.}
+\vspace{0.06cm}
+{\fss\color{ink2}\textbf{Supervision bias}: with other definitions of the target, the score stays at 0.61\textendash0.68 and education always ranks first.\par}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A22. how a SOM learns
+\kicker{Appendix}{Notebook 06}{}
+\begin{frame}{How a Self-Organizing Map learns}
+\begin{columns}[T,onlytextwidth]
+\column{0.56\textwidth}
+\RaggedRight
+\cardtitle{Training: 22×22 hexagonal grid, MiniSom, 20 epochs}
+\vspace{0.04cm}
+{\fss
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}l@{\hspace{0.55em}}p{6.6cm}@{}}
+  \pill{1} & Each of the 484 neurons has a \textbf{prototype}: 8 values, one per S indicator, with a random start.\\
+  \pill{2} & For each section, the \textbf{best-matching unit} (BMU) is the neuron with the closest prototype (Euclidean distance).\\
+  \pill{3} & The BMU and its \textbf{neighbours on the grid} move towards the section, with Gaussian weights.\\
+  \pill{4} & The learning rate falls from 0.5 to 0 and the radius from 11 to 1 neuron: first the global shape, then the details.\\
+  \pill{5} & \textbf{Ward clustering} of the 484 prototypes forms the five profiles.\\
+\end{tabular}\par}
+\vspace{0.06cm}
+\cardtitle{SOM + Ward vs k-means (k = 5)}
+{\fss
+\rowcolors{2}{neutral!70}{white}
+\renewcommand{\arraystretch}{1.02}
+\begin{tabularx}{\linewidth}{@{\hspace{3pt}}L r r@{\hspace{3pt}}}
+\toprule
+ & \textbf{SOM} & \textbf{k-means} \\
+\midrule
+Silhouette & 0.12 & 0.17 \\
+Davies\textendash Bouldin & 1.79 & 1.63 \\
+Variance between groups & 36\% & 42\% \\
+Agreement between 5 seeds (ARI) & 0.30 & 0.99 \\
+Gap (points) & 17.0 & 14.0 \\
+\bottomrule
+\end{tabularx}\par}
+\column{0.41\textwidth}
+\RaggedRight
+\begin{card}
+  \cardtitle{Quality of the map}
+  {\fss The \textbf{quantization error} is the mean distance between a section and its BMU prototype (1.32).\\[2pt]
+  The \textbf{topographic error} is the share of sections whose two closest prototypes are not neighbours on the grid (0.03).\par}
+\end{card}
+\vspace{0.1cm}
+\begin{callout}
+  {\fss \textbf{SOM and k-means:} k-means is more compact and repeatable, but the SOM gives an ordered map (U-matrix, component planes, projection of E1 and E2). If the radius shrinks to zero, a SOM works like k-means. The k-means gap is 21 points with k = 4 and 13 with k = 6.\par}
+\end{callout}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A23. sources and references
+\kicker{Appendix}{}{}
+\begin{frame}{Sources and references}
+\only<1>{%
+\begin{columns}[T,onlytextwidth]
+\column{0.485\textwidth}
+\RaggedRight
+\cardtitle{References}
+{\fontsize{5.6}{6.5}\selectfont\setlength{\parskip}{1.4pt}
+Benati G., Calcagni F., Martellozzo F., Ghermandi A., Langemeyer J. (2024). Unequal access to cultural ecosystem services of green spaces within the city of Rome: a spatial social media-based analysis. \emph{Ecosystem Services}, 66, 101594.\par
+Erreygers G. (2009). Correcting the concentration index. \emph{Journal of Health Economics}, 28(2), 504\textendash515.\par
+ISTAT (2025). \emph{Indice di disagio socio-economico (IDISE) a livello sub-comunale \textendash\ Nota metodologica}.\par
+ISTAT (2026). \emph{Censimento permanente della popolazione e delle abitazioni 2023 \textendash\ Nota metodologica}.\par
+ISTAT (2026). \emph{Rapporto BES 2026: il benessere equo e sostenibile in Italia}, cap.\ 10 Ambiente (verde urbano).\par
+Kohonen T. (2001). \emph{Self-Organizing Maps} (3rd ed.). Springer.\par
+Luo W., Wang F. (2003). Measures of spatial accessibility to health care in a GIS environment (2SFCA). \emph{Environment and Planning B}, 30(6), 865\textendash884.\par
+Mangiafico S. S. (2016). \emph{Summary and Analysis of Extension Program Evaluation in R}, rcompanion.org (ε² thresholds).\par
+Mazziotta M., Pareto A. (2016). On a generalized non-compensatory composite index for measuring socio-economic phenomena. \emph{Social Indicators Research}, 127(3), 983\textendash1003.\par}
+\column{0.485\textwidth}
+\RaggedRight
+\cardtitle{References (continued)}
+{\fontsize{5.6}{6.5}\selectfont\setlength{\parskip}{1.4pt}
+Ministero dei Lavori Pubblici (1968). Decreto ministeriale 2 aprile 1968, n.\ 1444 (planning standards).\par
+Mitchell R., Popham F. (2008). Effect of exposure to natural environment on health inequalities: an observational population study. \emph{The Lancet}, 372(9650), 1655\textendash1660.\par
+O'Neil C. (2016). \emph{Weapons of Math Destruction}. Crown.\par
+Regulation (EC) No 223/2009 of the European Parliament and of the Council on European statistics.\par
+Tufte E. R. (2001). \emph{The Visual Display of Quantitative Information} (2nd ed.). Graphics Press.\par
+UN-Habitat (2021). \emph{Metadata on SDG indicator 11.7.1} (open public space).\par
+Vesanto J., Himberg J., Alhoniemi E., Parhankangas J. (2000). \emph{SOM Toolbox for Matlab 5}. Report A57, Helsinki University of Technology.\par
+Wadoux A. M. J.-C. et al. (2021). Spatial cross-validation is not the right way to evaluate map accuracy. \emph{Ecological Modelling}, 457, 109692.\par
+Wagstaff A. (2005). The bounds of the concentration index when the variable of interest is binary. \emph{Health Economics}, 14(4), 429\textendash432.\par
+WHO Regional Office for Europe (2016). \emph{Urban green spaces and health: a review of evidence}. Copenhagen.\par}
+\end{columns}}%
+\only<2>{%
+\begin{columns}[T,onlytextwidth]
+\column{0.485\textwidth}
+\RaggedRight
+\cardtitle{Data}
+{\fst\setlength{\parskip}{2.2pt}
+ISTAT. Permanent census of population and housing 2023, data by census section.\par
+ISTAT. Territorial bases 2021 (census sections of Lazio).\par
+ISTAT. Index of socio-economic hardship at sub-municipal level (IDISE), 2021, Rome.\par
+Copernicus Land Monitoring Service (EEA). Urban Atlas Land Cover/Land Use 2021 and Street Tree Layer 2021, Functional Urban Area of Rome.\par
+Copernicus Sentinel-2 L2A (ESA), June\textendash August 2021, tiles T33TTG and T33TUG, from the Earth Search archive.\par}
+\vspace{0.15cm}
+\cardtitle{Software}
+{\fst Python: geopandas, rasterio, scikit-learn, MiniSom, esda. Notebooks 01\textendash09 and the exclusion log are in the project repository.\par}
+\vspace{0.15cm}
+\column{0.485\textwidth}
+\RaggedRight
+\cardtitle{Course and methods}
+{\fontsize{5.6}{6.5}\selectfont\setlength{\parskip}{0.9pt}
+Jean N. et al.\ (2016). Combining satellite imagery and machine learning to predict poverty. \emph{Science}, 353(6301), 790\textendash794.\par
+Maggino F. \emph{Big Data for Official Statistics}, lecture slides, Parts I\textendash II. Sapienza University of Rome, A.Y. 2026\textendash27.\par
+Pappagallo A. \emph{Methods for machine learning}; Pugliese F. \emph{Introduction to big data}, \emph{deep learning}; Tessitore C. (Eurostat) \emph{Big data for official statistics}: lecture slides, same course.\par
+Vesanto J., Alhoniemi E. (2000). Clustering of the self-organizing map. \emph{IEEE Transactions on Neural Networks}, 11(3), 586\textendash600.\par}
+\end{columns}}
+\end{frame}
+
+% ---------------------------------------------------------------- A24. data quality table (slide 6 of the full deck)
+\kicker{Appendix}{Notebook 03}{}
+\begin{frame}{Data quality in the course dimensions}
+\lead{The table follows the four quality dimensions of the course, which cover the ESS criteria.}
+
+{\fst
+\rowcolors{2}{neutral!70}{white}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabularx}{\textwidth}{@{\hspace{4pt}}p{2.9cm} L L L@{\hspace{4pt}}}
+\toprule
+\textbf{Dimension: attribute} & \textbf{Census 2023} & \textbf{Urban Atlas 2021} & \textbf{Sentinel-2 NDVI} \\
+\midrule
+\textbf{Methodological soundness}\newline \hspace*{0.45em}accuracy \& validity & social traits as a proxy of status, no income & map label: public vs private, no quality or use & vegetation, not access \\
+\hspace*{0.45em}precision \& reliability & register linkage; ≥ 50 residents (small sections unstable) & ``not yet validated''; unknown access; minimum unit 0.25~ha & clouds/shadows masked, water (SCL 6) not; 4 scenes per pixel \\
+\textbf{Integrity}\newline \hspace*{0.45em}objectivity & official producer, documented & documented, external quality control & raw radiometry, open SCL \\
+\textbf{Serviceability}\newline \hspace*{0.45em}appropriateness \& parsimony & planning use; no new collection & free, reusable each edition & free, reusable each summer \\
+\hspace*{0.45em}availability (timely, periodic) & 31/12/2023, released 2026; yearly & 2021, released 2026; 3-year cycle & days after the pass; 5-day revisit \\
+\hspace*{0.45em}comparability (disaggregable) & section level, 2021 geography & functional urban area ≠ municipality & aggregated to section buffers \\
+\textbf{Accessibility}\newline \hspace*{0.45em}usability & free download, method notes & free account, docs & free public archive \\
+\bottomrule
+\end{tabularx}\par}
+
+\vspace{0.1cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.22\textwidth}
+\kpi[blue][equal height group=a24]{2.6\%}{of urban green has \textbf{unknown access}.}
+\column{0.22\textwidth}
+\kpi[blue][equal height group=a24]{0.6\%}{of public green is in parks ≥ 0.5~ha with \textbf{NDVI < 0.2}.}
+\column{0.22\textwidth}
+\kpi[blue][equal height group=a24]{94\%}{of Rome's residents are in my \textbf{reference population}.}
+\column{0.28\textwidth}
+\kpi[blue][equal height group=a24]{0.27 / 0.30}{is ρ between low education and distance on sections and urban zones (\textbf{MAUP}).}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A25. robustness to the SOM
+\kicker{Appendix}{Notebooks 06 \textperiodcentered\ 07}{}
+\begin{frame}{Labels vary by seed; the gap survives three checks}
+\lead{The SOM profiles are not \textbf{repeatable}: the agreement between seeds (ARI) is about 0.3, even with a linear (PCA) start. So I test five seeds and their majority vote, k-means, and no clustering at all.}
+\begin{columns}[T,onlytextwidth]
+\column{0.64\textwidth}
+\includegraphics[width=\linewidth]{07_robustness}\par
+\vspace{0.05cm}
+\begin{callout}
+  {\fss The \textbf{association} survives: the gap is 16.6 points with the majority vote (the final map is one of the five votes) and 14 with k-means (13\textendash21 for k = 4\textendash6). The education gradient needs no clustering; only the label of each section changes with the seed.\par}
+\end{callout}
+\column{0.33\textwidth}
+\kpi[ink2]{4 of 5}{seeds show the gap with five profiles, but it goes from −1 to 23 points.}
+\vspace{0.06cm}
+\kpi{45\% vs 62\%}{With a majority vote of the 5 maps, the gap is 16.6 points (final map: 17.0).}
+\vspace{0.06cm}
+\kpi[orange]{70\% vs 46\%}{of residents have proximity in the least vs most low-educated fifth (no SOM).}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A26. diagnosis in detail
+\kicker{Appendix}{Notebook 07}{}
+\begin{frame}{Diagnosis: the gap tracks the low-rise outer fabric}
+\lead{Diagnosis asks \emph{why}: I hold fixed geography, urban form and age (stratified shares, no model).}
+\begin{columns}[T,onlytextwidth]
+\column{0.62\textwidth}
+\includegraphics[width=0.84\linewidth]{07_diagnosis}\par
+\vspace{0.03cm}
+\fignote{The left chart shows the \% with proximity by fifths of S1; the right one shows the \% without proximity by thirds of S1 and building type.}
+\column{0.35\textwidth}
+\kpi[orange]{25 \karr\ 12 points}{The gap halves within municipi (still in 12 of 15) and is 6 points in urban zones.}
+\vspace{0.05cm}
+\kpi[orange]{74\% vs 32\%}{of the most low-educated third lack proximity, in small vs large buildings.}
+\end{columns}
+\vspace{0.16cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.35\textwidth}
+\begin{card}[equal height group=a26]
+  \cardtitle{Parks rather than greenery}
+  {\fss Across fifths of S1 (medians), public green within 500~m falls from 5.0 to 0.7~ha (11 to 1.5~m\textsuperscript{2} per resident), while NDVI stays at 0.28\textendash 0.29.\par}
+\end{card}
+\column{0.62\textwidth}
+\begin{callout}[equal height group=a26]
+  {\fss \textbf{Reading (an association, not a cause):} within building-type thirds the education gap narrows from 25 to 13 points, but within age thirds only to 20. Within education thirds, the building gap drops only from 45 to 39 points; coarse thirds are not a full control. The deficit marks the low-rise outer fabric with few parks; historical causes fit but are not measured here.\par}
+\end{callout}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A27. Random Forest: setup and importance
+\kicker{Appendix}{Notebook 08}{}
+\begin{frame}{Random Forest: setup, scores and importance}
+\begin{columns}[T,onlytextwidth]
+\column{0.38\textwidth}
+\centering
+\includegraphics[height=3.0cm, width=\linewidth, keepaspectratio]{08_validation}
+\column{0.59\textwidth}
+\centering
+\includegraphics[height=3.0cm, width=\linewidth, keepaspectratio]{08_importance}
+\end{columns}
+
+\vspace{0.06cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.32\textwidth}
+\begin{accentcard}[equal height group=a27]
+  \cardtitle{Setup}
+  {\fss The target is the lack of proximity, and the predictors are S1\textendash S10, without coordinates. Nested CV uses the 148 urban zones as \textbf{spatial blocks}. The model predicts unseen zones at the same date, so it is \textbf{not a forecast}.\par}
+\end{accentcard}
+\column{0.32\textwidth}
+\begin{accentcard}[equal height group=a27]
+  \cardtitle{Result}
+  {\fss Balanced accuracy is \textbf{0.65 ± 0.01} with random folds and \textbf{0.63 ± 0.04} with zones as blocks (AUC 0.71 vs 0.68), and 0.62 with municipi (fixed settings). The forest beats one tree in every fold (0.61); a \textbf{logistic regression} does as well (0.63).\par}
+\end{accentcard}
+\column{0.32\textwidth}
+\begin{accentcard}[equal height group=a27]
+  \cardtitle{Reading}
+  {\fss \textbf{Education} is the most important group. Building size (\textbf{C1}) alone scores 0.62 and adds only 0.02 to S1\textendash S10 (0.65): social traits and urban form share much the same signal, and most variance stays unexplained.\par}
+\end{accentcard}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- A28. challenges of big data
+\kicker{Appendix}{Notebooks 03 \textperiodcentered\ 09}{}
+\begin{frame}{Challenges of big data and key limits}
+\vspace{0.05cm}
+\begin{columns}[T,onlytextwidth]
+\column{0.54\textwidth}
+\cardtitle{Challenges of big data in official statistics}
+{\fss
+\rowcolors{2}{neutral!70}{white}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{\hspace{3pt}}>{\bfseries}l L@{\hspace{3pt}}}
+Technical & Tables, vectors and rasters must share one unit. \\
+Observation & ``Public green'' is a map class, not the real use or quality of a park. \\
+Coverage & 94\% of residents are covered (83\% in Municipio I); street trees are mapped only in an urban mask. \\
+Ownership & Open licences (CC BY 4.0, Copernicus) allow reuse; park use would need private traces. \\
+Privacy & I use only section aggregates, no personal data. \\
+Educational & The work needs a statistician, a data scientist and a social scientist. \\
+\end{tabularx}\par}
+{\fst\color{muted}In the course's terms, observation and coverage are methodological challenges, ownership is institutional and privacy is legal.\par}
+\vspace{0.12cm}
+\begin{callout}
+  {\fss \textbf{Complexity:} a multidimensional issue needs a system of indicators, not one index.\par}
+\end{callout}
+
+\column{0.43\textwidth}
+\begin{card}
+  \cardtitle{Key limits}
+  {\fss
+  The results are cross-sectional associations (green 2021, people 2023), not causes.\\[2pt]
+  Distance is a straight line from one point per section; parts of 6\% of sections (11\% of residents) lie over 300~m from that point.\\[2pt]
+  SOM labels vary by seed, so I add a majority vote, k-means and a SOM-free gradient.\\[2pt]
+  IDISE above 100 is a broad condition (81 of 145 zones), so 750,000 priority residents is an upper bound; the MAUP is tested only for scale.\par}
+\end{card}
+\vspace{0.1cm}
+\begin{card}[colback=neutral!45]
+  \cardtitle{What I would do next}
+  {\fss I would add walking distance on the street network, park quality from sentiment analysis, a multi-year trend and nowcasting with a U-Net neural network on Sentinel-2, towards an official indicator.\par}
+\end{card}
+\end{columns}
+\end{frame}
+
+\end{document}

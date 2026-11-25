@@ -1,0 +1,9 @@
+,,balanced accuracy,balanced accuracy,F1,F1,AUC,AUC
+,,mean,std,mean,std,mean,std
+scheme,model,,,,,,
+random,decision tree,0.631,0.009,0.601,0.031,0.676,0.013
+random,majority class,0.5,0.0,0.0,0.0,0.5,0.0
+random,random forest,0.651,0.011,0.622,0.015,0.707,0.015
+spatial,decision tree,0.613,0.032,0.577,0.073,0.656,0.028
+spatial,majority class,0.5,0.0,0.0,0.0,0.5,0.0
+spatial,random forest,0.632,0.036,0.6,0.043,0.683,0.038

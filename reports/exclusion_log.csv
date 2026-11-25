@@ -1,0 +1,9 @@
+step,reason,sections_removed,residents_removed,sections_left,main_universe_left,notebook
+fictitious,fictitious section (homeless or disputed zone),15,26241,23576,23576,02_data_preprocessing
+locality,not in an inhabited centre,1582,40221,21994,21994,02_data_preprocessing
+section type,not residential,10157,42537,11837,11837,02_data_preprocessing
+residents,fewer than 20 residents,990,8148,10847,10847,02_data_preprocessing
+main analysis,fewer than 50 residents (kept only for the sensitivity analysis),1436,49177,10847,9411,02_data_preprocessing
+missing S,zero denominator in an S indicator (2 sections / 108 res. in >=50; 2 / 69 in 20–49),4,177,10843,9409,04_indicators
+redundant variable,S7 removed from the SOM input (rho = -0.93 with S8),0,0,10843,9409,04_indicators
+redundant variable,S2 removed from the SOM input (rho = -0.89 with S1),0,0,10843,9409,04_indicators

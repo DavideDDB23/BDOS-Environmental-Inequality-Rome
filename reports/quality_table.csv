@@ -1,0 +1,8 @@
+dimension,attribute,Census 2023,Urban Atlas 2021,Sentinel-2 NDVI
+Methodological soundness,Accuracy and validity,"social traits as a proxy of status, no income","map label: public vs private green, not quality or use","vegetation, not accessibility"
+Methodological soundness,Precision and reliability,register linkage; >= 50 residents (small sections unstable),'not yet validated' (product page); unknown-access class; MMU 0.25 ha,clouds and shadows masked; water (SCL 6) not masked; median 4 scenes/pixel (W: Jun–Jul; E: Jun–Aug)
+Integrity,Objectivity,"official producer, documented method","documented nomenclature, external quality control","raw measurements, open scene classification"
+Serviceability,Appropriateness and parsimony,planning use; no new collection,"free, reusable each edition","free, reusable each summer"
+Serviceability,"Availability (timely, periodic)","reference 31/12/2023, released Mar–May 2026; yearly","reference 2021, released Jun 2026; 3-yr cycle (previously 6-yr)",available days after acquisition; revisit 5 days
+Serviceability,Comparability (disaggregable),"section level, same 2021 geography as the polygons",Functional Urban Area ≠ municipality,aggregated to buffers around the sections
+Accessibility,Usability,"free download, methodological notes","free account, documentation",free public archive
